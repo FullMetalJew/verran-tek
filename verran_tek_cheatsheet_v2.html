@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Verran Tek — Sentinel 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg-page:    #f5f5f3;
+    --bg-card:    #ffffff;
+    --bg-raise:   #f7f7f5;
+    --bg-hover:   #f0f0ee;
+
+    --border:     rgba(0,0,0,0.08);
+    --border-md:  rgba(0,0,0,0.14);
+
+    --text-primary:   #1a1a1a;
+    --text-secondary: #555550;
+    --text-muted:     #999990;
+
+    --purple-bg:  #EEEDFE; --purple-text: #3C3489; --purple-border: #C5C2F0;
+    --teal-bg:    #E1F5EE; --teal-text:   #085041; --teal-border:   #A3D9C8;
+    --amber-bg:   #FEF3DC; --amber-text:  #7A4A00; --amber-border:  #F0D090;
+    --coral-bg:   #FEF0EE; --coral-text:  #8B2A1E; --coral-border:  #F0B8B0;
+    --blue-bg:    #E8F1FD; --blue-text:   #1A4E8A; --blue-border:   #A8C8F0;
+    --green-bg:   #E6F5EE; --green-text:  #1A5E38; --green-border:  #A0D8B8;
+
+    --accent:     #4A6CF7;
+
+    --radius-sm:  6px;
+    --radius-md:  10px;
+    --radius-lg:  14px;
+
+    --font: 'Inter', -apple-system, sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-lift: 0 4px 12px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.05);
+  }
+
+  /* ─── DARK MODE VARIABLES ─── */
+  body.dark {
+    --bg-page:    #0f1117;
+    --bg-card:    #161b27;
+    --bg-raise:   #1c2235;
+    --bg-hover:   #222840;
+
+    --border:     rgba(255,255,255,0.07);
+    --border-md:  rgba(255,255,255,0.14);
+
+    --text-primary:   #e8edf5;
+    --text-secondary: #8a9bb5;
+    --text-muted:     #4a5568;
+
+    --purple-bg:   #2a2460; --purple-text: #c4a8ff; --purple-border: #4a3e8a;
+    --teal-bg:     #0d2e28; --teal-text:   #5eead4; --teal-border:   #1a5048;
+    --amber-bg:    #2e2008; --amber-text:  #fcd34d; --amber-border:  #5a3e10;
+    --coral-bg:    #2e1018; --coral-text:  #fda4af; --coral-border:  #5a2030;
+    --blue-bg:     #0d1e38; --blue-text:   #80c4ff; --blue-border:   #1a3a60;
+    --green-bg:    #0d2820; --green-text:  #6ee7b7; --green-border:  #1a4838;
+
+    --accent:      #6b8fff;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.3),  0 1px 2px rgba(0,0,0,0.2);
+    --shadow-lift: 0 4px 12px rgba(0,0,0,0.4), 0 1px 3px rgba(0,0,0,0.3);
+  }
+
+  /* ─── DARK MODE TOGGLE ─── */
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-md);
+    border-radius: 99px;
+    padding: 6px 12px 6px 8px;
+    box-shadow: var(--shadow-lift);
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+    user-select: none;
+  }
+
+  .theme-toggle:hover { background: var(--bg-raise); }
+
+  .toggle-icon {
+    font-size: 14px;
+    line-height: 1;
+    transition: opacity 0.2s;
+  }
+
+  .toggle-track {
+    width: 32px;
+    height: 18px;
+    border-radius: 99px;
+    background: var(--border-md);
+    position: relative;
+    transition: background 0.25s;
+    flex-shrink: 0;
+  }
+
+  body.dark .toggle-track { background: var(--accent); }
+
+  .toggle-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: white;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  body.dark .toggle-thumb { transform: translateX(14px); }
+
+  .toggle-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-family: var(--font);
+    transition: color 0.2s;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-page);
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    transition: background 0.25s, color 0.25s;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* ─── CARD BASE ─── */
+  .card {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .card-header {
+    padding: 9px 16px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-raise);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-header-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.5;
+    flex-shrink: 0;
+  }
+
+  /* ─── HEADER ─── */
+  .header-card {
+    background: var(--bg-card);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-lift);
+    padding: 20px 24px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--purple-bg);
+    border: 2px solid var(--purple-border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--purple-text);
+    flex-shrink: 0;
+    letter-spacing: 0.03em;
+  }
+
+  .header-name {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    margin-bottom: 3px;
+  }
+
+  .header-sub {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+
+  .form-badges {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-end;
+  }
+
+  /* ─── PILLS ─── */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .pill-purple { background: var(--purple-bg); color: var(--purple-text); border: 1px solid var(--purple-border); }
+  .pill-teal   { background: var(--teal-bg);   color: var(--teal-text);   border: 1px solid var(--teal-border); }
+  .pill-amber  { background: var(--amber-bg);  color: var(--amber-text);  border: 1px solid var(--amber-border); }
+  .pill-coral  { background: var(--coral-bg);  color: var(--coral-text);  border: 1px solid var(--coral-border); }
+  .pill-blue   { background: var(--blue-bg);   color: var(--blue-text);   border: 1px solid var(--blue-border); }
+  .pill-green  { background: var(--green-bg);  color: var(--green-text);  border: 1px solid var(--green-border); }
+
+  /* ─── INTRO ─── */
+  .intro-body {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .intro-p {
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.75;
+    font-weight: 400;
+  }
+
+  .intro-p strong { color: var(--text-primary); font-weight: 500; }
+
+  .tip-box {
+    background: var(--blue-bg);
+    border: 1px solid var(--blue-border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+  }
+
+  .tip-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--blue-text);
+    margin-bottom: 5px;
+  }
+
+  .tip-text {
+    font-size: 13px;
+    color: var(--blue-text);
+    opacity: 0.85;
+    line-height: 1.65;
+  }
+
+  /* ─── STATS ─── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .stat {
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .stat:hover { background: var(--bg-hover); }
+  .stat:nth-child(3n) { border-right: none; }
+  .stat:nth-last-child(-n+3) { border-bottom: none; }
+
+  .stat-label {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .stat-value.hl { color: var(--accent); }
+
+  /* ─── WEAPONS ─── */
+  .weapons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .weapon-card {
+    padding: 14px 18px;
+    border-right: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .weapon-card:last-child { border-right: none; }
+  .weapon-card:hover { background: var(--bg-hover); }
+
+  .weapon-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .weapon-stat {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* ─── ACTION ECONOMY ─── */
+  .economy-row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .economy-row:last-child { border-bottom: none; }
+
+  .econ-type {
+    padding: 11px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-raise);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    padding-top: 13px;
+  }
+
+  .econ-options {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .econ-sep {
+    color: var(--text-muted);
+    font-size: 12px;
+    margin: 0 1px;
+  }
+
+  /* ─── FE GRID ─── */
+  .fe-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fe-card {
+    padding: 14px 16px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: background 0.15s;
+  }
+
+  .fe-card:hover { background: var(--bg-hover); }
+  .fe-card:nth-child(2n) { border-right: none; }
+  .fe-card:nth-last-child(-n+2) { border-bottom: none; }
+
+  .fe-cost {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  .fe-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .fe-when {
+    font-size: 11.5px;
+    color: var(--accent);
+    font-style: italic;
+    margin-top: 2px;
+    opacity: 0.8;
+  }
+
+  /* ─── FORMS ─── */
+  .form-block {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .form-block:hover { background: var(--bg-hover); }
+  .form-block:last-child { border-bottom: none; }
+
+  .form-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+
+  .form-name {
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .form-flavor {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-bottom: 10px;
+  }
+
+  .form-rule {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.65;
+    padding: 7px 12px;
+    border-left: 2.5px solid var(--border-md);
+    margin-bottom: 6px;
+    background: var(--bg-raise);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+
+  .form-tip {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    padding-left: 2px;
+  }
+
+  .form-tip::before {
+    content: 'Best for: ';
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  /* ─── POWERS ─── */
+  .powers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .power-card {
+    padding: 14px 16px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: background 0.15s;
+  }
+
+  .power-card:hover { background: var(--bg-hover); }
+  .power-card:nth-child(2n) { border-right: none; }
+  .power-card:nth-last-child(-n+2) { border-bottom: none; }
+
+  .power-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .power-meta {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .power-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-raise);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .power-desc {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ─── COMBOS ─── */
+  .combo-block {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+
+  .combo-block:hover { background: var(--bg-hover); }
+  .combo-block:last-child { border-bottom: none; }
+
+  .combo-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .combo-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .combo-step {
+    font-size: 12px;
+    background: var(--bg-raise);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 4px 10px;
+    color: var(--text-primary);
+    font-weight: 400;
+  }
+
+  .combo-arrow {
+    color: var(--accent);
+    font-size: 14px;
+    opacity: 0.5;
+    font-weight: 300;
+  }
+
+  /* ─── FOOTER ─── */
+  .fp-note {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 10px 18px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    letter-spacing: 0.02em;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 600px) {
+    .header-card { grid-template-columns: auto 1fr; }
+    .form-badges { display: none; }
+    .stat-grid { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(2n) { border-right: none; }
+    .stat:nth-child(4n) { border-right: 1px solid var(--border); }
+    .fe-grid, .powers-grid, .weapons-grid { grid-template-columns: 1fr; }
+    .fe-card, .power-card { border-right: none; }
+    .weapon-card { border-right: none; border-bottom: 1px solid var(--border); }
+    .weapon-card:last-child { border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+<div class="theme-toggle" id="themeToggle" title="Toggle dark mode">
+  <span class="toggle-icon" id="toggleIcon">☀️</span>
+  <div class="toggle-track"><div class="toggle-thumb"></div></div>
+  <span class="toggle-label" id="toggleLabel">Light</span>
+</div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header-card">
+    <div class="avatar">VT</div>
+    <div>
+      <div class="header-name">Verran Tek</div>
+      <div class="header-sub">Mirialan &nbsp;·&nbsp; Sentinel 3 &nbsp;·&nbsp; Jedi &nbsp;·&nbsp; Dual Wield &nbsp;·&nbsp; Wisdom Caster</div>
+    </div>
+    <div class="form-badges">
+      <span class="pill pill-purple">Shii-Cho</span>
+      <span class="pill pill-purple">Ataru</span>
+      <span class="pill pill-purple">Jar'Kai</span>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>How to play Verran Tek — the simple version</div>
+    <div class="intro-body">
+      <p class="intro-p">Verran is a <strong>Force-powered duelist</strong> with two lightsabers and the mind of a Jedi. He is not a tank. He is a <strong>dancer</strong> — dart in, hit hard, slide out before enemies can swing back. His Wisdom makes him perceptive and dangerous in equal measure.</p>
+      <p class="intro-p">Every turn has two big decisions: <strong>which form do I adopt?</strong> and <strong>do I spend Force Points?</strong> Force Points are your fuel — 11 total. Burn them smart. Running dry means no Deflection when a boss swings at you.</p>
+      <div class="tip-box">
+        <div class="tip-title">The Golden Rule</div>
+        <div class="tip-text">Attack with your Action. Use your Bonus Action for a form or Force-Empowered Self. Almost every turn follows this. When unsure — Attack, adopt Jar'Kai, slide 5ft away. Simple, safe, effective.</div>
+      </div>
+      <p class="intro-p"><strong>Jar'Kai</strong> is your default every turn — dual wield and reposition freely. Use <strong>Ataru</strong> to leap across the map using your Wisdom bonus. Use <strong>Shii-Cho</strong> when surrounded or disarming matters. Always save <strong>2 FP</strong> for emergencies.</p>
+      <p class="intro-p">Verran's force powers are utility-heavy — <strong>Affect Mind</strong> and <strong>Mind Trick</strong> shine out of combat. In combat, <strong>Saber Throw</strong> at +4 gives ranged options and <strong>Saber Ward</strong> gives resistance when you're getting hammered. <strong>Battle Insight</strong> is a powerful team buff — use it on your strongest attacker.</p>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Key Stats</div>
+    <div class="stat-grid">
+      <div class="stat"><span class="stat-label">Hit Points</span><span class="stat-value">21 max</span></div>
+      <div class="stat"><span class="stat-label">Force Points</span><span class="stat-value hl">11 max</span></div>
+      <div class="stat"><span class="stat-label">Force Save DC</span><span class="stat-value hl">12</span></div>
+      <div class="stat"><span class="stat-label">Force Atk Bonus</span><span class="stat-value hl">+4</span></div>
+      <div class="stat"><span class="stat-label">Initiative</span><span class="stat-value">+2</span></div>
+      <div class="stat"><span class="stat-label">Proficiency</span><span class="stat-value">+2</span></div>
+      <div class="stat"><span class="stat-label">Speed</span><span class="stat-value">35 ft</span></div>
+      <div class="stat"><span class="stat-label">Kinetic Die</span><span class="stat-value">d4</span></div>
+      <div class="stat"><span class="stat-label">Armor Class</span><span class="stat-value hl">14</span></div>
+    </div>
+  </div>
+
+  <!-- WEAPONS -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Weapons</div>
+    <div class="weapons-grid">
+      <div class="weapon-card">
+        <div class="weapon-name">Martial Lightsaber — Main Hand</div>
+        <div class="weapon-stat">Attack +4 &nbsp;·&nbsp; 1d8+2 energy &nbsp;·&nbsp; Melee 5ft</div>
+      </div>
+      <div class="weapon-card">
+        <div class="weapon-name">Lightsaber — Off Hand</div>
+        <div class="weapon-stat">Attack +4 &nbsp;·&nbsp; 1d6+2 energy &nbsp;·&nbsp; Melee 5ft</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTION ECONOMY -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Action Economy</div>
+    <div class="economy-row">
+      <div class="econ-type">Action</div>
+      <div class="econ-options">Attack <span class="econ-sep">·</span> Cast force power <span class="econ-sep">·</span> Dash <span class="econ-sep">·</span> Dodge <span class="econ-sep">·</span> Help <span class="econ-sep">·</span> Disengage <span class="econ-sep">·</span> <span class="pill pill-blue">Combat Meditation 1/LR</span></div>
+    </div>
+    <div class="economy-row">
+      <div class="econ-type">Bonus</div>
+      <div class="econ-options">Adopt a lightsaber form <span class="econ-sep">·</span> <span class="pill pill-purple">Double Strike 2FP</span> <span class="econ-sep">·</span> Force-Empowered Self</div>
+    </div>
+    <div class="economy-row">
+      <div class="econ-type">Reaction</div>
+      <div class="econ-options"><span class="pill pill-teal">Deflection 1FP</span> <span class="econ-sep">·</span> <span class="pill pill-coral">Saber Reflect 1FP</span> <span class="econ-sep">·</span> Opportunity attacks</div>
+    </div>
+    <div class="economy-row">
+      <div class="econ-type">Free</div>
+      <div class="econ-options">Speak <span class="econ-sep">·</span> Drop item <span class="econ-sep">·</span> Minor interactions</div>
+    </div>
+  </div>
+
+  <!-- FORCE-EMPOWERED SELF -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Force-Empowered Self — Bonus Action, pick one per turn</div>
+    <div class="fe-grid">
+      <div class="fe-card">
+        <span class="pill pill-teal" style="align-self:flex-start">Deflection</span>
+        <div class="fe-cost">1 FP · Reaction</div>
+        <div class="fe-desc">Roll d4, add result to AC against one incoming attack until start of your next turn.</div>
+        <div class="fe-when">Use when a big hit is incoming — best defensive FP spend</div>
+      </div>
+      <div class="fe-card">
+        <span class="pill pill-purple" style="align-self:flex-start">Double Strike</span>
+        <div class="fe-cost">2 FP · Bonus Action</div>
+        <div class="fe-desc">After Attack action — make 2 bonus attacks each adding d4 damage.</div>
+        <div class="fe-when">Use to finish a low-HP enemy or burst a priority target</div>
+      </div>
+      <div class="fe-card">
+        <span class="pill pill-amber" style="align-self:flex-start">Slow Time</span>
+        <div class="fe-cost">No FP · Bonus Action</div>
+        <div class="fe-desc">Speed increases by 5 × d4 feet until end of turn. Free — always consider it.</div>
+        <div class="fe-when">Use when you need reach without burning a form slot</div>
+      </div>
+      <div class="fe-card">
+        <span class="pill pill-blue" style="align-self:flex-start">Combat Meditation</span>
+        <div class="fe-cost">No FP · Action · 1/Long Rest</div>
+        <div class="fe-desc">Regain Force Points equal to Wisdom modifier — Verran gets 2 FP back.</div>
+        <div class="fe-when">Use at 3 FP or fewer mid-fight — never waste it at full</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTSABER FORMS -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Lightsaber Forms — Bonus Action to Adopt, one active at a time</div>
+
+    <div class="form-block">
+      <div class="form-title">
+        <span class="pill pill-coral">Form I</span>
+        <span class="form-name">Shii-Cho — The Determination Form</span>
+      </div>
+      <div class="form-flavor">Sweeping, wild strikes built for crowds and disarming</div>
+      <div class="form-rule">After Attack action: engage Double- or Two-Weapon Fighting as part of adopting this form.</div>
+      <div class="form-rule">First hit on a Large-or-smaller creature within 5ft: Strength save DC 10 — on a fail, disarm or push them 5ft.</div>
+      <div class="form-tip">multiple enemies nearby, stripping weapons from dangerous foes</div>
+    </div>
+
+    <div class="form-block">
+      <div class="form-title">
+        <span class="pill pill-purple">Form IV</span>
+        <span class="form-name">Ataru — The Aggression Form</span>
+      </div>
+      <div class="form-flavor">Force-enhanced acrobatics — leap first, strike second</div>
+      <div class="form-rule">As part of adopting: leap up to 15ft to any unoccupied space you can see.</div>
+      <div class="form-rule">Until end of next turn: use Wisdom (+2) instead of Str or Dex for melee attack and damage rolls.</div>
+      <div class="form-tip">closing distance instantly, your Wis mod matches Dex so no penalty</div>
+    </div>
+
+    <div class="form-block">
+      <div class="form-title">
+        <span class="pill pill-teal">Form VI</span>
+        <span class="form-name">Jar'Kai — The Dual Blade Form</span>
+      </div>
+      <div class="form-flavor">Two sabers, constant pressure, free repositioning on every hit</div>
+      <div class="form-rule">After Attack action: engage Double- or Two-Weapon Fighting as part of adopting this form.</div>
+      <div class="form-rule">Each time you hit this turn: move up to 5ft without provoking opportunity attacks from that creature.</div>
+      <div class="form-tip">every standard combat turn, sliding between targets, escaping melee safely</div>
+    </div>
+  </div>
+
+  <!-- FORCE POWERS -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Force Powers — DC 12 · Attack +4 · Wisdom modifier</div>
+    <div class="powers-grid">
+      <div class="power-card">
+        <div class="power-name">Affect Mind</div>
+        <div class="power-meta">
+          <span class="power-tag">Action</span>
+          <span class="power-tag">Wis save</span>
+          <span class="power-tag">30ft</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">Charm or frighten a humanoid. Target makes Wis save DC 12. Best used out of combat for persuasion or misdirection.</div>
+      </div>
+      <div class="power-card">
+        <div class="power-name">Battle Insight</div>
+        <div class="power-meta">
+          <span class="power-tag">Action</span>
+          <span class="power-tag">30ft</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">Grant one ally advantage on their next attack roll. Cast on your strongest attacker before they swing — powerful team buff.</div>
+      </div>
+      <div class="power-card">
+        <div class="power-name">Mind Trick</div>
+        <div class="power-meta">
+          <span class="power-tag">Action</span>
+          <span class="power-tag">Wis save</span>
+          <span class="power-tag">30ft</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">Plant a false suggestion. Wis save DC 12. Primarily out-of-combat — interrogation, infiltration, bypassing guards.</div>
+      </div>
+      <div class="power-card">
+        <div class="power-name">Saber Reflect</div>
+        <div class="power-meta">
+          <span class="power-tag">Reaction</span>
+          <span class="power-tag">Atk +4</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">When hit by a ranged attack — reflect it back at the attacker. Roll +4 to hit. Excellent on Rakata Prime vs blasters.</div>
+      </div>
+      <div class="power-card">
+        <div class="power-name">Saber Throw</div>
+        <div class="power-meta">
+          <span class="power-tag">Action</span>
+          <span class="power-tag">Atk +4</span>
+          <span class="power-tag">30ft</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">Hurl a lightsaber — attack +4, deals weapon damage. Your only reliable ranged option. Returns to hand after.</div>
+      </div>
+      <div class="power-card">
+        <div class="power-name">Saber Ward</div>
+        <div class="power-meta">
+          <span class="power-tag">Action</span>
+          <span class="power-tag">Self</span>
+          <span class="power-tag">1 FP</span>
+          <span class="power-tag">Universal</span>
+        </div>
+        <div class="power-desc">Gain resistance to energy and kinetic damage until start of next turn. Use when surrounded or bracing for a big hit.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMBOS -->
+  <div class="card">
+    <div class="card-header"><span class="card-header-dot"></span>Turn Combos</div>
+
+    <div class="combo-block">
+      <div class="combo-title">The Standard Turn — Jar'Kai Drift</div>
+      <div class="combo-steps">
+        <span class="combo-step">Attack (main + off-hand)</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Jar'Kai bonus</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Slide 5ft per hit, no OA</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">End safe</span>
+      </div>
+    </div>
+
+    <div class="combo-block">
+      <div class="combo-title">The Closer — Ataru Burst</div>
+      <div class="combo-steps">
+        <span class="combo-step">Ataru bonus (leap 15ft)</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Attack with Wis +2</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">2FP Double Strike</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">3 hits total</span>
+      </div>
+    </div>
+
+    <div class="combo-block">
+      <div class="combo-title">The Controller — Shii-Cho Disarm</div>
+      <div class="combo-steps">
+        <span class="combo-step">Move into group</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Attack action</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Shii-Cho bonus</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Str save DC 10 on first hit</span>
+      </div>
+    </div>
+
+    <div class="combo-block">
+      <div class="combo-title">The Survivor — Ward then Strike</div>
+      <div class="combo-steps">
+        <span class="combo-step">Action: Saber Ward (1FP)</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Resistance to energy + kinetic</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Jar'Kai bonus</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Tank a round safely</span>
+      </div>
+    </div>
+
+    <div class="combo-block">
+      <div class="combo-title">The Counter — Saber Reflect</div>
+      <div class="combo-steps">
+        <span class="combo-step">Enemy fires ranged attack</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Reaction: Saber Reflect (1FP)</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Roll atk +4 to redirect</span>
+        <span class="combo-arrow">→</span>
+        <span class="combo-step">Hit them with their own shot</span>
+      </div>
+    </div>
+
+    <div class="fp-note">Force Points refresh on long rest &nbsp;·&nbsp; Combat Meditation (2 FP back) refreshes on long rest &nbsp;·&nbsp; Always keep 1–2 FP for Deflection or Saber Reflect</div>
+  </div>
+
+</div>
+<script>
+  const toggle = document.getElementById('themeToggle');
+  const icon   = document.getElementById('toggleIcon');
+  const label  = document.getElementById('toggleLabel');
+
+  const saved = localStorage.getItem('theme');
+  if (saved !== 'light') {
+    document.body.classList.add('dark');
+    icon.textContent  = '🌙';
+    label.textContent = 'Dark';
+  }
+
+  toggle.addEventListener('click', () => {
+    const isDark = document.body.classList.toggle('dark');
+    icon.textContent  = isDark ? '🌙' : '☀️';
+    label.textContent = isDark ? 'Dark' : 'Light';
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  });
+</script>
+</body>
+</html>
